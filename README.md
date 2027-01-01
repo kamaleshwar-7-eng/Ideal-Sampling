@@ -28,6 +28,100 @@ The original signal can be reconstructed from its samples using a low-pass recon
 
 ## PROGRAM:
 ```python
+
+import numpy as np
+import matplotlib.pyplot as plt
+from scipy.signal import butter, filtfilt
+
+# Common Parameters
+fs = 1000
+t = np.arange(0, 1, 1/fs)
+fm = 5
+m = np.sin(2*np.pi*fm*t)
+
+pulse_rate = 50
+interval = fs // pulse_rate
+width = fs // (2*pulse_rate)
+indices = np.arange(0, len(t), interval)
+
+# Low Pass Filter
+def lpf(signal):
+    b, a = butter(5, 10/(fs/2), btype='low')
+    return filtfilt(b, a, signal)
+
+# 1. Ideal Sampling
+ideal = np.zeros_like(t)
+ideal[indices] = m[indices]
+
+ideal_rec = np.interp(t, t[indices], m[indices])
+ideal_rec = lpf(ideal_rec)
+
+plt.figure(figsize=(10, 6))
+plt.subplot(2, 1, 1)
+plt.stem(t[indices], m[indices])
+plt.title("Ideal Sampling")
+
+plt.subplot(2, 1, 2)
+plt.plot(t, m, label="Original")
+plt.plot(t, ideal_rec, '--', label="Reconstructed")
+plt.legend()
+plt.tight_layout()
+plt.show()
+
+# 2. Natural Sampling
+pulse = np.zeros_like(t)
+
+for i in indices:
+    pulse[i:i+width] = 1
+
+natural = m * pulse
+natural_rec = lpf(natural)
+
+plt.figure(figsize=(10, 6))
+plt.subplot(2, 1, 1)
+plt.plot(t, pulse)
+plt.title("Rectangular Pulse Train")
+
+plt.subplot(2, 1, 2)
+plt.plot(t, natural)
+plt.title("Natural Sampling")
+plt.tight_layout()
+plt.show()
+
+plt.figure()
+plt.plot(t, m, label="Original")
+plt.plot(t, natural_rec, '--', label="Reconstructed")
+plt.legend()
+plt.title("Natural Sampling Reconstruction")
+plt.show()
+
+# 3. Flat-Top Sampling
+flat = np.zeros_like(t)
+
+for i in indices:
+    flat[i:i+width] = m[i]
+
+flat_rec = lpf(flat)
+
+plt.figure(figsize=(10, 6))
+plt.subplot(2, 1, 1)
+plt.stem(t[indices], m[indices])
+plt.title("Sampling Instances")
+
+plt.subplot(2, 1, 2)
+plt.plot(t, flat)
+plt.title("Flat-Top Sampling")
+plt.tight_layout()
+plt.show()
+
+plt.figure()
+plt.plot(t, m, label="Original")
+plt.plot(t, flat_rec, '--', label="Reconstructed")
+plt.legend()
+plt.title("Flat-Top Sampling Reconstruction")
+plt.show()
+```
+```python
 import numpy as np
 import matplotlib.pyplot as plt
 from scipy.signal import butter, filtfilt
